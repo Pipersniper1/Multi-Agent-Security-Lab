@@ -6,3 +6,6 @@ alert tcp 10.0.0.1 any -> 10.0.0.2 any (msg:"LAB Possible TCP Port Scan"; flags:
 
 # Detects frequent TCP SYN packets targeting port 80 that may indicate a SYN flood.
 alert tcp 10.0.0.1 any -> 10.0.0.2 80 (msg:"LAB Possible SYN Flood"; flags:S; detection_filter:track by_src,count 30,seconds 5; sid:1000003; rev:1;)
+
+# Detects frequent UDP packets from h1 to h2 that may indicate a UDP flood.
+alert udp 10.0.0.1 any -> 10.0.0.2 any (msg:"LAB Possible UDP Flood"; detection_filter:track by_src,count 30,seconds 5; sid:1000004; rev:1;)
