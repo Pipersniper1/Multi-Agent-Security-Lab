@@ -1,11 +1,10 @@
 # CYB-334
-# Agentic Network Pen-Testing Lab (Track A)
+# Agentic Network Pen-Testing
 
 > **Status: work in progress.** Temporary README, to be replaced before final submission.
 
-Final project for network security. A small multi-agent system that automates the
-attack -> detect -> respond cycle inside an **isolated lab network**. Agents use an LLM
-with tool-calling to choose their next action instead of following a fixed script.
+A small multi-agent system that automates the attack -> detect -> respond cycle inside an **isolated lab network**.
+Agents use an LLM with tool-calling to choose their next action instead of following a fixed script.
 
 ## Agents
 
@@ -13,7 +12,7 @@ with tool-calling to choose their next action instead of following a fixed scrip
 |---|---|---|---|
 | Attack Agent | Recon/scan traffic (nmap, Scapy) against lab hosts, adapts to results | TBD | In progress |
 | Monitoring Agent | Runs Snort3 on the lab link, parses alerts into structured JSON | TBD | In progress |
-| Response Agent | Reasons over alerts, classifies severity, proposes/simulates a block | TBD | Prototype working |
+| Response Agent | Reasons over alerts, classifies severity, proposes/simulates a block | TBD | In progress |
 
 ```
 Attack Agent --traffic--> [Mininet lab] --> Snort3 --> Monitoring Agent --alerts.jsonl--> Response Agent --> decision log
