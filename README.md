@@ -55,7 +55,3 @@ Never commit API keys. Use environment variables.
 
 JSON Lines, one alert per line:
 `id, timestamp, sid, msg, src_ip, dst_ip, dst_port, proto, priority`
-
-## Team
-
-- TBD
