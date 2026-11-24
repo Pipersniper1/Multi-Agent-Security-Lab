@@ -23,6 +23,10 @@ ALERT_FIELDS = (
     "dst_port msg sid pkt_len"
 )
 
+# Alert batching configuration
+BATCH_INTERVAL = 5
+MAX_BATCH_SIZE = 100
+
 
 # --------------------------------------------------
 # Network monitoring setup
@@ -105,7 +109,7 @@ def setup_monitoring():
 
 
 # --------------------------------------------------
-# Attack analysis
+# Fallback attack analysis
 # --------------------------------------------------
 
 def analyze_alert(alert):
@@ -157,10 +161,13 @@ def start_snort():
 
 
 # --------------------------------------------------
-# Continuous alert processing
+# Continuous alert collection and batching
 # --------------------------------------------------
 
 def monitor_alerts(snort_process):
+    alerts = []
+    batch_start = None
+
     print("Monitoring Agent started. Waiting for alerts...", flush=True)
 
     with open(ALERT_FILE, "r") as file:
@@ -169,38 +176,39 @@ def monitor_alerts(snort_process):
             if snort_process.poll() is not None:
                 raise RuntimeError("Snort stopped unexpectedly.")
 
+            # Read the next complete alert.
             position = file.tell()
             line = file.readline()
 
-            # Wait until a complete alert is available.
-            if not line.endswith("\n"):
+            if line.endswith("\n"):
+                try:
+                    alert = json.loads(line)
+
+                    # Start the timer when the first alert arrives.
+                    if not alerts:
+                        batch_start = time.monotonic()
+
+                    # Add the alert to the current batch.
+                    alerts.append(alert)
+
+                except json.JSONDecodeError:
+                    print("Warning: Invalid JSON alert.", flush=True)
+
+            else:
                 file.seek(position)
-                time.sleep(1)
-                continue
+                time.sleep(0.1)
 
-            # Convert the JSON alert into a Python dictionary.
-            try:
-                alert = json.loads(line)
-            except json.JSONDecodeError:
-                print("Warning: Invalid JSON alert.", flush=True)
-                continue
+            # Process the batch when either limit is reached.
+            if alerts and (
+                time.monotonic() - batch_start >= BATCH_INTERVAL
+                or len(alerts) >= MAX_BATCH_SIZE
+            ):
+                print(f"\nCollected {len(alerts)} Snort alerts:")
+                print(json.dumps(alerts, indent=4), flush=True)
 
-            print("\nNew Snort Alert:")
-            print("Alert:", alert.get("msg"))
-            print("Source IP:", alert.get("src_addr"))
-            print("Destination IP:", alert.get("dst_addr"))
-            print("Protocol:", alert.get("proto"))
-            print("Source Port:", alert.get("src_port"))
-            print("Destination Port:", alert.get("dst_port"))
-
-            # Analyze the alert.
-            result = analyze_alert(alert)
-
-            print("\nMonitoring Agent Analysis:")
-            print("Attack Type:", result["attack_type"])
-            print("Source IP:", result["source_ip"])
-            print("Destination IP:", result["destination_ip"])
-            print("--------------------", flush=True)
+                # Reset the batch and collection timer.
+                alerts.clear()
+                batch_start = None
 
 
 # --------------------------------------------------
@@ -236,7 +244,7 @@ def main():
         if snort_process.poll() is not None:
             raise RuntimeError("Snort failed to start.")
 
-        # Begin continuously processing alerts.
+        # Begin continuously collecting alerts.
         monitor_alerts(snort_process)
 
     except KeyboardInterrupt:
