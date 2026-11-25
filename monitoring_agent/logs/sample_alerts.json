@@ -1,4 +1,0 @@
-{"msg":"LAB ICMP Echo Request","src_addr":"10.0.0.1","dst_addr":"10.0.0.2","proto":"ICMP"}
-{"msg":"LAB Possible TCP Port Scan","src_addr":"10.0.0.1","dst_addr":"10.0.0.2","proto":"TCP"}
-{"msg":"LAB Possible SYN Flood","src_addr":"10.0.0.1","dst_addr":"10.0.0.2","proto":"TCP"}
-{"msg":"LAB Possible SYN Flood","src_addr":"10.0.0.1","dst_addr":"10.0.0.2","proto":"TCP"}
