@@ -39,6 +39,9 @@ TARGET_IP    = "10.0.0.2"           # h2 - what the Snort rules watch
 TARGET_PORT  = 80
 ATK_IFACE    = "atk0"               # root veth into s1 (the attacker's interface)
 ATK_PEER     = "atk0-s1"            # its peer, plugged into the switch
+RESPONSE_MODEL = "openai/gpt-oss-120b"  # the Response Agent's own default
+                                        # (llama-3.3-70b-versatile) is retired on
+                                        # Groq, so pin the one the other agents use
 MON_READY_MSG     = "Waiting for alerts"
 MON_READY_TIMEOUT = 90
 MON_DRAIN_SECS    = 8
@@ -291,7 +294,8 @@ def main():
         else:
             say(f"running Response Agent over {n} incident(s) (simulation mode)")
             res_py = pick_python(respond.parent)
-            subprocess.run([res_py, str(respond), "--alerts", str(alerts_file)],
+            subprocess.run([res_py, str(respond), "--alerts", str(alerts_file),
+                            "--model", RESPONSE_MODEL],
                            cwd=str(respond.parent), env=child_env)
 
         say("scenario complete")
