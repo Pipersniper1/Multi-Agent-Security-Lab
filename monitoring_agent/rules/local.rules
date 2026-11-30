@@ -1,11 +1,17 @@
-# Detects ICMP ping requests sent from h1 to h2.
-alert icmp 10.0.0.1 any -> 10.0.0.2 any (msg:"LAB ICMP Echo Request"; itype:8; sid:1000001; rev:1;)
+# CYB334 lab detection rules - target is h2 (10.0.0.2).
+# Tracked by destination so spoofed-source floods are still caught.
 
-# Detects frequent TCP SYN packets that may indicate a port scan.
-alert tcp 10.0.0.1 any -> 10.0.0.2 any (msg:"LAB Possible TCP Port Scan"; flags:S; detection_filter:track by_src,count 10,seconds 5; sid:1000002; rev:1;)
+# Normal ping visibility (single echo requests to the target).
+alert icmp any any -> 10.0.0.2 any (msg:"LAB ICMP Echo Request"; itype:8; sid:1000001; rev:2;)
 
-# Detects frequent TCP SYN packets targeting port 80 that may indicate a SYN flood.
-alert tcp 10.0.0.1 any -> 10.0.0.2 80 (msg:"LAB Possible SYN Flood"; flags:S; detection_filter:track by_src,count 30,seconds 5; sid:1000003; rev:1;)
+# TCP port scan: SYNs hitting the target across ports in a short window.
+alert tcp any any -> 10.0.0.2 any (msg:"LAB Possible TCP Port Scan"; flags:S; detection_filter:track by_dst, count 8, seconds 5; sid:1000002; rev:2;)
 
-# Detects frequent UDP packets from h1 to h2 that may indicate a UDP flood.
-alert udp 10.0.0.1 any -> 10.0.0.2 any (msg:"LAB Possible UDP Flood"; detection_filter:track by_src,count 30,seconds 5; sid:1000004; rev:1;)
+# SYN flood: a burst of SYNs at the web service.
+alert tcp any any -> 10.0.0.2 80 (msg:"LAB Possible SYN Flood"; flags:S; detection_filter:track by_dst, count 100, seconds 5; sid:1000003; rev:2;)
+
+# UDP flood (kept for completeness - the attack agent doesn't send UDP).
+alert udp any any -> 10.0.0.2 any (msg:"LAB Possible UDP Flood"; detection_filter:track by_dst, count 100, seconds 5; sid:1000004; rev:2;)
+
+# ICMP/IP flood: a burst of echo requests at the target.
+alert icmp any any -> 10.0.0.2 any (msg:"LAB Possible ICMP Flood"; itype:8; detection_filter:track by_dst, count 50, seconds 5; sid:1000005; rev:1;)
