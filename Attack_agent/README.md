@@ -85,7 +85,7 @@ h2 tcpdump -i h2-eth0 -nn tcp
 | `--iface`        | interface to send on (use `nat0-eth0` when running from root) |
 | `--model`        | Groq model (default `openai/gpt-oss-120b`) |
 | `--goal`         | one-line objective handed to the agent |
-| `--auto-approve` | skip the y/N prompt on floods — **don't use in the graded demo** |
+| `--auto-approve` | skip the y/N prompt on floods |
 
 ## How it works
 1. `discover_hosts` — ARP sweep of the subnet → live hosts
