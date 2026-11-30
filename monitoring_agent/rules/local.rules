@@ -1,17 +1,22 @@
 # CYB334 lab detection rules - target is h2 (10.0.0.2).
 # Tracked by destination so spoofed-source floods are still caught.
+#
+# Flood thresholds are tuned to the attack agent's actual rate: scapy sends one
+# packet at a time (~15-20 pkt/s), so a count of 100-in-5s is unreachable. 30-in-5s
+# is easily hit by a flood yet far above normal traffic (a real client sends ~1 SYN).
 
 # Normal ping visibility (single echo requests to the target).
 alert icmp any any -> 10.0.0.2 any (msg:"LAB ICMP Echo Request"; itype:8; sid:1000001; rev:2;)
 
-# TCP port scan: SYNs hitting the target across ports in a short window.
-alert tcp any any -> 10.0.0.2 any (msg:"LAB Possible TCP Port Scan"; flags:S; detection_filter:track by_dst, count 8, seconds 5; sid:1000002; rev:2;)
+# TCP port scan: SYNs across ports OTHER than 80. Excluding port 80 (!80) keeps
+# this rule from stealing the SYN-flood packets, so the flood below gets its own label.
+alert tcp any any -> 10.0.0.2 !80 (msg:"LAB Possible TCP Port Scan"; flags:S; detection_filter:track by_dst, count 8, seconds 5; sid:1000002; rev:3;)
 
-# SYN flood: a burst of SYNs at the web service.
-alert tcp any any -> 10.0.0.2 80 (msg:"LAB Possible SYN Flood"; flags:S; detection_filter:track by_dst, count 100, seconds 5; sid:1000003; rev:2;)
+# SYN flood: a sustained burst of SYNs at the web service on port 80.
+alert tcp any any -> 10.0.0.2 80 (msg:"LAB Possible SYN Flood"; flags:S; detection_filter:track by_dst, count 30, seconds 5; sid:1000003; rev:4;)
 
 # UDP flood (kept for completeness - the attack agent doesn't send UDP).
-alert udp any any -> 10.0.0.2 any (msg:"LAB Possible UDP Flood"; detection_filter:track by_dst, count 100, seconds 5; sid:1000004; rev:2;)
+alert udp any any -> 10.0.0.2 any (msg:"LAB Possible UDP Flood"; detection_filter:track by_dst, count 30, seconds 5; sid:1000004; rev:3;)
 
 # ICMP/IP flood: a burst of echo requests at the target.
-alert icmp any any -> 10.0.0.2 any (msg:"LAB Possible ICMP Flood"; itype:8; detection_filter:track by_dst, count 50, seconds 5; sid:1000005; rev:1;)
+alert icmp any any -> 10.0.0.2 any (msg:"LAB Possible ICMP Flood"; itype:8; detection_filter:track by_dst, count 30, seconds 5; sid:1000005; rev:2;)
