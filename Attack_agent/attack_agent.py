@@ -127,7 +127,7 @@ def scan_ports(ip, ports=None):
     return {"ip": ip, "open_ports": open_ports}
 
 
-def syn_flood(ip, port, count=2000, approved=False):
+def syn_flood(ip, port, count=500, approved=False):
     # tcp syn flood with spoofed source IPs so the target fills its backlog
     # with half-open connections. this is the DoS part -> needs approval.
     if not in_scope(ip):
