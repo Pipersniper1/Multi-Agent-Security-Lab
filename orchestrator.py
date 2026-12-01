@@ -75,6 +75,30 @@ def pick_python(script_dir):
     return str(venv) if venv.exists() else sys.executable
 
 
+# import name -> pip package name (where they differ)
+PIP_NAME = {"dotenv": "python-dotenv"}
+
+
+def ensure_deps(python_exe, modules):
+    # Make sure each module is importable by the exact interpreter that will run
+    # the agent; pip-install any that are missing. This lets a fresh machine run
+    # with no separate setup step, and fixes leftover venvs that lack the deps.
+    missing = []
+    for m in modules:
+        r = subprocess.run([python_exe, "-c", f"import {m}"],
+                           stdout=DEVNULL, stderr=DEVNULL)
+        if r.returncode != 0:
+            missing.append(m)
+    if not missing:
+        return
+    pkgs = [PIP_NAME.get(m, m) for m in missing]
+    say(f"installing missing Python packages ({', '.join(pkgs)})")
+    base = [python_exe, "-m", "pip", "install"]
+    # newer Python (PEP 668) needs --break-system-packages; older rejects the flag
+    if subprocess.run(base + pkgs).returncode != 0:
+        subprocess.run(base + ["--break-system-packages"] + pkgs)
+
+
 def load_api_key():
     if os.environ.get("GROQ_API_KEY"):
         return os.environ["GROQ_API_KEY"]
@@ -174,6 +198,11 @@ def main():
     print(f"monitor  : {monitor}")
     print(f"response : {respond}")
     print(f"shared   : {shared_dir}")
+
+    # self-heal: install any Python packages the agents need but don't have yet,
+    # into the exact interpreter each one will run with.
+    ensure_deps(pick_python(monitor.parent), ["groq", "dotenv"])
+    ensure_deps(pick_python(attack.parent), ["requests", "scapy"])
 
     from mininet.net import Mininet
     from mininet.node import OVSSwitch
